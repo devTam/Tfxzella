@@ -8,6 +8,11 @@ vi.mock("@/components/trade-screenshots", () => ({ TradeScreenshots: () => creat
 vi.mock("@/components/confirm-submit-button", () => ({ SubmitButton: () => createElement("button", null, "Save trade") }));
 
 describe("journal entry form priorities", () => {
+  it.each(["LIVE","BACKTEST"] as const)("prefills saved daily-plan news in the %s form without making it read-only",source=>{
+    const html=renderToStaticMarkup(createElement(QuickTradeForm,{accounts:[{id:"a",name:"Practice",currency:"USD"}],playbooks:[],tags:[],plans:[{id:"plan",accountId:"a",planDate:"2026-11-06",playbookId:null,marketBias:null,drawOnLiquidity:null,thesis:null,riskBudget:null,maxTrades:null,newsOnDay:"CPI m/m; Orange folder"}],initialDate:"2026-11-06",initialEntryTime:"09:30",initialExitTime:"10:00",source}));
+    expect(html).toContain("CPI m/m; Orange folder</textarea>");
+    expect(html).not.toContain("readOnly");
+  });
   it("keeps required fields visible and moves instrument settings below the media", () => {
     const html = renderToStaticMarkup(createElement(QuickTradeForm, { accounts: [{ id: "a", name: "Practice", currency: "USD" }], playbooks: [], plans: [], tags: [], initialDate: "2026-11-06", initialEntryTime: "09:30", initialExitTime: "10:00" }));
     for (const name of ["accountId", "symbol", "quantity", "entry", "exit", "stopPrice", "targetPrice", "openedAt", "closedAt", "fees", "planId", "playbookId", "qualityGrade", "followedPlan", "mistakes", "newsOnDay", "lesson", "entryConditions", "stopPlan", "targetPlan", "videoUrl"]) expect(html).toContain(`name="${name}"`);

@@ -1,3 +1,4 @@
+import { EconomicNewsField } from "@/components/economic-news-field";
 import Link from "next/link";
 import { TradeVideoField } from "@/components/trade-video-field";
 import { WorkflowNav } from "@/components/workflow-nav";
@@ -58,7 +59,7 @@ export default async function EditTrade({ params, searchParams }: { params: Prom
       <Field label="Trade quality"><select name="qualityGrade" defaultValue={trade.qualityGrade || ""}><option value="">Not graded</option><option value="A">A · Textbook</option><option value="B">B · Valid, minor flaws</option><option value="C">C · Low quality</option></select></Field>
       <Field label="Did you follow your plan?"><select name="followedPlan" defaultValue={trade.followedPlan === null ? "" : String(trade.followedPlan)}><option value="">Not reviewed</option><option value="true">Yes — followed plan</option><option value="false">No — off-plan</option></select></Field>
       <MistakeFields selected={trade.mistakes}/>
-      <div className="field full"><label>News on the day</label><textarea name="newsOnDay" defaultValue={trade.newsOnDay || ""} placeholder="Market-moving news or scheduled events relevant to this trade"/></div>
+      <EconomicNewsField date={newYorkDateKey(trade.openedAt)} defaultValue={trade.newsOnDay} followExecutionDate/>
       <div className="field full"><label>One lesson from this trade</label><input name="lesson" defaultValue={trade.lesson || ""} placeholder="What will you repeat or change next time?"/></div>
       <div className="full section"><h2>Trade video & chart images</h2></div>
       <TradeVideoField defaultValue={trade.videoUrl}/>

@@ -1,4 +1,5 @@
 "use client";
+import { EconomicNewsField } from "@/components/economic-news-field";
 import { TradeVideoField } from "@/components/trade-video-field";
 import Link from "next/link";
 import { workflowHref } from "@/lib/workflow";
@@ -21,7 +22,7 @@ type DailyPlan={id:string;accountId:string;planDate:string;playbookId:string|nul
 export function QuickTradeForm({accounts,playbooks,plans,initialDate,initialEntryTime,initialExitTime,source="LIVE",backtestSessionId,initialAccount}:{initialAccount?:string;accounts:Account[];playbooks:Option[];plans:DailyPlan[];tags:Option[];initialDate:string;initialEntryTime:string;initialExitTime:string;source?:"LIVE"|"BACKTEST";backtestSessionId?:string}){
   const instrument = useInstrumentFields();
   const initialAccountId=accounts.find(account=>account.id===initialAccount)?.id||accounts[0]?.id||"",initialPlan=planForTradingDay(plans,initialAccountId,initialDate);
-  const [direction,setDirection]=useState<"LONG"|"SHORT">("LONG"),[accountId,setAccountId]=useState(initialAccountId),[date,setDate]=useState(initialDate),[entryTime,setEntryTime]=useState(initialEntryTime),[exitTime,setExitTime]=useState(initialExitTime),[preview,setPreview]=useState<number|null>(null),[levelPoints,setLevelPoints]=useState<{stop:number|null;target:number|null}>({stop:null,target:null}),[rewardRisk,setRewardRisk]=useState<string|null>(null),[planId,setPlanId]=useState(initialPlan?.id||""),[playbookId,setPlaybookId]=useState(initialPlan?.playbookId||""),[tradeNews,setTradeNews]=useState(""),[feeSchedule,setFeeSchedule]=useState("TRADEIFY");
+  const [direction,setDirection]=useState<"LONG"|"SHORT">("LONG"),[accountId,setAccountId]=useState(initialAccountId),[date,setDate]=useState(initialDate),[entryTime,setEntryTime]=useState(initialEntryTime),[exitTime,setExitTime]=useState(initialExitTime),[preview,setPreview]=useState<number|null>(null),[levelPoints,setLevelPoints]=useState<{stop:number|null;target:number|null}>({stop:null,target:null}),[rewardRisk,setRewardRisk]=useState<string|null>(null),[planId,setPlanId]=useState(initialPlan?.id||""),[playbookId,setPlaybookId]=useState(initialPlan?.playbookId||""),[feeSchedule,setFeeSchedule]=useState("TRADEIFY");
   const matchingPlans=plans.filter(plan=>plan.accountId===accountId&&plan.planDate===date),selectedPlan=matchingPlans.find(plan=>plan.id===planId);
   const selectedPlaybook=playbooks.find(playbook=>playbook.id===playbookId),rules=Array.isArray(selectedPlaybook?.entryChecklist)?selectedPlaybook.entryChecklist.filter((rule):rule is string=>typeof rule==="string"):[];
   function selectPlanFor(nextAccountId:string,nextDate:string){const plan=planForTradingDay(plans,nextAccountId,nextDate);setPlanId(plan?.id||"");setPlaybookId(plan?.playbookId||"")}
@@ -50,7 +51,7 @@ export function QuickTradeForm({accounts,playbooks,plans,initialDate,initialEntr
       <Field label="Did you follow your plan?"><select name="followedPlan"><option value="">Not reviewed</option><option value="true">Yes — followed plan</option><option value="false">No — off-plan</option></select></Field>
       {rules.length?<div className="field full"><label>Playbook rules followed</label><div className="rule-checklist">{rules.map(rule=><label key={rule}><input type="checkbox" name="checkedRules" value={rule}/><span>{rule}</span></label>)}</div><span className="help">Check only what you actually followed. This makes strategy execution measurable.</span></div>:null}
     <MistakeFields/>
-    <div className="field full"><label>News on the day</label><textarea name="newsOnDay" value={selectedPlan?.newsOnDay??tradeNews} onChange={event=>setTradeNews(event.target.value)} readOnly={Boolean(selectedPlan)} placeholder="Add session news to the daily plan, or enter it here for an unplanned trade."/><span className="help">{selectedPlan?"Inherited from the linked daily plan.":"Link a daily plan to populate this automatically."}</span></div><div className="field full"><label>One lesson from this trade</label><input name="lesson" placeholder="Wait for the candle to close before entering"/></div>
+    <EconomicNewsField key={`${accountId}-${date}-${planId}`} date={date} defaultValue={selectedPlan?.newsOnDay}/><div className="field full"><label>One lesson from this trade</label><input name="lesson" placeholder="Wait for the candle to close before entering"/></div>
     <div className="full section"><h2>Trade video & chart images</h2></div>
     <TradeVideoField/><TradeScreenshots/>
     <details className="full optional-metrics"><summary>Instrument settings · asset class & multiplier</summary><div className="form-grid section">{instrument.settingsFields}</div></details>
