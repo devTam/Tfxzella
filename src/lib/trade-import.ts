@@ -11,7 +11,14 @@ const key=(value:string)=>value.replace(/^\uFEFF/,"").toLowerCase().replace(/[^a
 const normalize=(row:CsvRow)=>Object.fromEntries(Object.entries(row).map(([name,value])=>[key(name),value?.trim()??""]));
 function required(row:CsvRow,names:string[],label:string){for(const name of names){const value=row[key(name)];if(value)return value}throw new Error(`Missing ${label}`)}
 function numberValue(value:string,label:string,positive=true){const parenthesized=/^\(.*\)$/.test(value.trim());const cleaned=value.replace(/[−–—]/g,"-").replace(/[()]/g,"").replace(/[^0-9.eE+-]/g,"");const parsed=Number(cleaned)*(parenthesized?-1:1);if(!Number.isFinite(parsed)||(positive&&parsed<=0))throw new Error(`Invalid ${label}: ${value||"empty"}`);return String(parsed)}
-function dateValue(value:string,timezone:string){if(!value)throw new Error("Missing date/time");const hasOffset=/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);let normalized=value.replace(/^(\d{4}-\d{2}-\d{2})\s+/,"$1T");if(/^[A-Za-z]{3}\s+\d{1,2},\s+\d{4},/.test(value)){const local=parse(value,"MMM d, yyyy, HH:mm",new Date());normalized=format(local,"yyyy-MM-dd'T'HH:mm:ss")}const parsed=hasOffset?new Date(normalized):fromZonedTime(normalized,timezone);if(Number.isNaN(parsed.getTime()))throw new Error(`Invalid date/time: ${value}`);return parsed}
+function dateValue(value:string,timezone:string){
+ const us=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2}):(\d{2})$/);
+ if(us){
+   const local=parse(value,"M/d/yyyy H:mm:ss",new Date(2000,0,1));
+   if(Number.isNaN(local.getTime()))throw new Error(`Invalid date/time: ${value}`);
+   value=format(local,"yyyy-MM-dd'T'HH:mm:ss");
+ }
+if(!value)throw new Error("Missing date/time");const hasOffset=/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);let normalized=value.replace(/^(\d{4}-\d{2}-\d{2})\s+/,"$1T");if(/^[A-Za-z]{3}\s+\d{1,2},\s+\d{4},/.test(value)){const local=parse(value,"MMM d, yyyy, HH:mm",new Date());normalized=format(local,"yyyy-MM-dd'T'HH:mm:ss")}const parsed=hasOffset?new Date(normalized):fromZonedTime(normalized,timezone);if(Number.isNaN(parsed.getTime()))throw new Error(`Invalid date/time: ${value}`);return parsed}
 function assetClass(value?:string):ImportTrade["assetClass"]{const normalized=value?.trim().toUpperCase();if(!normalized)return "STOCK";if(normalized==="STOCK"||normalized==="FUTURE"||normalized==="FOREX")return normalized;throw new Error(`Unsupported asset class: ${value}`)}
 function parseCsv(source:string){const parsed=Papa.parse<CsvRow>(source,{header:true,skipEmptyLines:"greedy",transformHeader:header=>header.trim()});if(parsed.errors.length)throw new Error(parsed.errors[0].message);if(!parsed.meta.fields?.length)throw new Error("The CSV has no header row");return{rows:parsed.data.map(normalize),headers:parsed.meta.fields.map(key)}}
 function cycleFromPair(row:CsvRow,timezone:string){const direction=required(row,["direction"],"direction").toUpperCase();if(direction!=="LONG"&&direction!=="SHORT")throw new Error(`Invalid direction: ${direction}`);const quantity=numberValue(required(row,["quantity"],"quantity"),"quantity"),entry=numberValue(required(row,["entry"],"entry price"),"entry price"),exit=numberValue(required(row,["exit"],"exit price"),"exit price"),fees=numberValue(row.fees||"0","fees",false);return[{side:direction==="LONG"?"BUY":"SELL",quantity,price:entry,executedAt:dateValue(required(row,["openedAt"],"open date"),timezone)},{side:direction==="LONG"?"SELL":"BUY",quantity,price:exit,fees,executedAt:dateValue(required(row,["closedAt"],"close date"),timezone)}] satisfies Fill[]}
@@ -19,14 +26,16 @@ function cycleFromPair(row:CsvRow,timezone:string){const direction=required(row,
 export function parseTradeImport(source:string,options:{timezone?:string;strategySymbol?:string;assetClass?:string;multiplier?:string}={}):TradeImportResult{
  const timezone=options.timezone||"America/New_York";try{new Intl.DateTimeFormat("en",{timeZone:timezone}).format()}catch{throw new Error(`Invalid timezone: ${timezone}`)}
  const{rows,headers}=parseCsv(source);if(rows.length>5000)throw new Error("Imports are limited to 5,000 rows");const has=(name:string)=>headers.includes(key(name));const errors:TradeImportResult["errors"]=[],fallbackAsset=assetClass(options.assetClass),fallbackMultiplier=numberValue(options.multiplier||"1","multiplier");
- if(has("Avg Fill Price")&&has("Update Time")&&has("Filled Qty")&&has("Symbol")){
+ const tradovateOrders=has("Avg Fill Price")&&has("Update Time")&&has("Filled Qty")&&has("Symbol");
+ const tradovateHistory=has("Contract")&&has("B/S")&&has("Fill Time")&&(has("avgPrice")||has("Avg Fill Price"))&&has("Filled Qty");
+ if(tradovateOrders||tradovateHistory){
    const bySymbol=new Map<string,Fill[]>();
    rows.forEach((row,index)=>{
      if(row.status?.toUpperCase()!=="FILLED"&&!(Number(row.filledqty)>0))return;
      try{
-       const symbol=required(row,["symbol"],"symbol").toUpperCase(),side=required(row,["side"],"side").toUpperCase();
+       const symbol=required(row,tradovateHistory?["contract"]:["symbol"],"symbol").toUpperCase(),side=required(row,tradovateHistory?["bs"]:["side"],"side").toUpperCase();
        if(side!=="BUY"&&side!=="SELL")throw new Error(`Invalid side: ${side}`);
-       const fill:Fill={side,quantity:numberValue(required(row,["filledqty"],"filled quantity"),"filled quantity"),price:numberValue(required(row,["avgfillprice"],"average fill price"),"average fill price"),executedAt:dateValue(required(row,["updatetime"],"update time"),timezone)};
+       const fill:Fill={side,quantity:numberValue(required(row,["filledqty"],"filled quantity"),"filled quantity"),price:numberValue(required(row,["decimalFillAvg","avgPrice","avgfillprice"],"average fill price"),"average fill price"),executedAt:dateValue(required(row,tradovateHistory?["filltime"]:["updatetime"],"fill time"),timezone)};
        bySymbol.set(symbol,[...(bySymbol.get(symbol)||[]),fill]);
      }catch(error){errors.push({row:index+2,message:error instanceof Error?error.message:"Invalid row"})}
    });
