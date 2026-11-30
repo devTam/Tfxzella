@@ -82,3 +82,13 @@ input[type="checkbox"],input[type="radio"],input[type="color"],input[type="hidde
 .review-evidence p,.backtest-trade-notes .review-text p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:900px){.review-comparison{grid-template-columns:1fr}}
 @media(max-width:650px){.review-priority-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.trade-pagination{flex-direction:column;align-items:stretch}
+.trade-pagination-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.trade-pagination-controls>span{color:var(--muted);font-size:13px;text-align:center}
+.trade-pagination-numbers{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
+.trade-pagination-numbers .btn{min-width:36px;justify-content:center;padding:8px 10px}
+.trade-pagination-jump{display:flex;align-items:center;justify-content:center;gap:8px}
+.trade-pagination-jump label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.trade-pagination-jump input{width:90px;min-width:0}
+@media(max-width:650px){.trade-pagination-controls>span{order:-1;width:100%}}

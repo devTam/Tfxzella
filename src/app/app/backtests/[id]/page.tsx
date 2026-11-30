@@ -1,6 +1,6 @@
-import { NavigationLink } from "@/components/navigation-link";
+import { TradePagination } from "@/components/trade-pagination";
 import Link from "next/link";
-import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BacktestTradeCard } from "@/components/backtest-trade-card";
 import { db } from "@/lib/db";
@@ -24,11 +24,7 @@ export default async function BacktestSessionPage({params,searchParams}:{params:
     {session.notes?<section className="card section"><span className="stat-label">Session notes</span><p>{session.notes}</p></section>:null}
     <section className="card section backtest-carousel" aria-label="Backtest trades" aria-roledescription="carousel">
       {trades.length ? <>
-        <nav className="backtest-carousel-nav" aria-label="Trade navigation">
-          {page > 1 ? <NavigationLink className="btn secondary" href={`?page=${page-1}`} scroll={false}><ChevronLeft size={16}/>Previous trade</NavigationLink> : <button className="btn secondary" disabled><ChevronLeft size={16}/>Previous trade</button>}
-          <span role="status" aria-live="polite">Trade {page} of {total}</span>
-          {page < total ? <NavigationLink className="btn secondary" href={`?page=${page+1}`} scroll={false}>Next trade<ChevronRight size={16}/></NavigationLink> : <button className="btn secondary" disabled>Next trade<ChevronRight size={16}/></button>}
-        </nav>
+        <TradePagination current={page} total={total} action={`/app/backtests/${id}`} parameter="page" links={[...new Set([1, ...Array.from({length:5},(_,index)=>page-2+index), total])].filter(number=>number>=1&&number<=total).sort((a,b)=>a-b).map(number=>({number,href:`?page=${number}`}))}/>
         <div role="group" aria-roledescription="slide" aria-label={`Trade ${page} of ${total}`}><BacktestTradeCard trade={trades[0]} currency={session.account.currency}/></div>
       </> : <div className="empty">No trades recorded in this session yet.</div>}
     </section>
