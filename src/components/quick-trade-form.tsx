@@ -1,4 +1,5 @@
 "use client";
+import { StrategyRules } from "@/components/strategy-fields";
 import { EconomicNewsField } from "@/components/economic-news-field";
 import { TradeVideoField } from "@/components/trade-video-field";
 import Link from "next/link";
@@ -24,7 +25,7 @@ export function QuickTradeForm({accounts,playbooks,plans,initialDate,initialEntr
   const initialAccountId=accounts.find(account=>account.id===initialAccount)?.id||accounts[0]?.id||"",initialPlan=planForTradingDay(plans,initialAccountId,initialDate);
   const [direction,setDirection]=useState<"LONG"|"SHORT">("LONG"),[accountId,setAccountId]=useState(initialAccountId),[date,setDate]=useState(initialDate),[entryTime,setEntryTime]=useState(initialEntryTime),[exitTime,setExitTime]=useState(initialExitTime),[preview,setPreview]=useState<number|null>(null),[levelPoints,setLevelPoints]=useState<{stop:number|null;target:number|null}>({stop:null,target:null}),[rewardRisk,setRewardRisk]=useState<string|null>(null),[planId,setPlanId]=useState(initialPlan?.id||""),[playbookId,setPlaybookId]=useState(initialPlan?.playbookId||""),[feeSchedule,setFeeSchedule]=useState("TRADEIFY");
   const matchingPlans=plans.filter(plan=>plan.accountId===accountId&&plan.planDate===date),selectedPlan=matchingPlans.find(plan=>plan.id===planId);
-  const selectedPlaybook=playbooks.find(playbook=>playbook.id===playbookId),rules=Array.isArray(selectedPlaybook?.entryChecklist)?selectedPlaybook.entryChecklist.filter((rule):rule is string=>typeof rule==="string"):[];
+  const selectedPlaybook=playbooks.find(playbook=>playbook.id===playbookId);
   function selectPlanFor(nextAccountId:string,nextDate:string){const plan=planForTradingDay(plans,nextAccountId,nextDate);setPlanId(plan?.id||"");setPlaybookId(plan?.playbookId||"")}
   function recalculate(form:HTMLFormElement,nextDirection=direction,nextSchedule=feeSchedule,autoFees=false){let data=new FormData(form);const quantity=Number(data.get("quantity")),symbol=String(data.get("symbol")||"").trim().toUpperCase(),rate=nextSchedule==="TRADEIFY"?TRADEIFY_ROUND_TRIP[symbol]:undefined,feesInput=form.elements.namedItem("fees") as HTMLInputElement;if(autoFees&&rate!==undefined&&quantity>0){feesInput.value=calculateCommission(nextSchedule,symbol,quantity).toFixed(2);data=new FormData(form)}const entry=Number(data.get("entry")),exit=Number(data.get("exit")),stop=Number(data.get("stopPrice")),target=Number(data.get("targetPrice")),multiplier=Number(data.get("multiplier")),fees=Number(data.get("fees")||0);if([entry,exit,quantity,multiplier,fees].every(Number.isFinite)&&entry>0&&exit>0&&quantity>0&&multiplier>0)setPreview((nextDirection==="LONG"?exit-entry:entry-exit)*quantity*multiplier-fees);else setPreview(null);setLevelPoints({stop:entry>0&&stop>0?Math.abs(entry-stop):null,target:entry>0&&target>0?Math.abs(target-entry):null});const ratio=backtestRiskReward({entry:entry||null,stop:stop||null,target:target||null,exit:exit||null,direction:nextDirection});setRewardRisk(ratio?`1:${ratio.ratio.toFixed(2)}`:null)}
   function setQuantity(form:HTMLFormElement,value:number){const input=form.elements.namedItem("quantity") as HTMLInputElement;input.value=String(value);input.dispatchEvent(new Event("input",{bubbles:true}))}
@@ -49,7 +50,7 @@ export function QuickTradeForm({accounts,playbooks,plans,initialDate,initialEntr
     <Field label="Exit conditions · profit-taking"><input name="targetPlan" placeholder="Profit-taking rule"/></Field>
       <Field label="Trade quality"><select name="qualityGrade"><option value="">Not graded</option><option value="A">A · Textbook</option><option value="B">B · Valid, minor flaws</option><option value="C">C · Low quality</option></select></Field>
       <Field label="Did you follow your plan?"><select name="followedPlan"><option value="">Not reviewed</option><option value="true">Yes — followed plan</option><option value="false">No — off-plan</option></select></Field>
-      {rules.length?<div className="field full"><label>Playbook rules followed</label><div className="rule-checklist">{rules.map(rule=><label key={rule}><input type="checkbox" name="checkedRules" value={rule}/><span>{rule}</span></label>)}</div><span className="help">Check only what you actually followed. This makes strategy execution measurable.</span></div>:null}
+      <StrategyRules key={playbookId} playbook={selectedPlaybook}/>
     <MistakeFields/>
     <EconomicNewsField key={`${accountId}-${date}-${planId}`} date={date} defaultValue={selectedPlan?.newsOnDay}/><div className="field full"><label>One lesson from this trade</label><input name="lesson" placeholder="Wait for the candle to close before entering"/></div>
     <div className="full section"><h2>Trade video & chart images</h2></div>

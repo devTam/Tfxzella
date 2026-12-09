@@ -1,10 +1,11 @@
 "use client";
 
+import { StrategyOption } from "@/components/strategy-fields";
 import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-export function ImportForm({accounts}:{accounts:{id:string;name:string}[]}){
+export function ImportForm({accounts,playbooks}:{accounts:{id:string;name:string}[];playbooks:StrategyOption[]}){
   const [message,setMessage]=useState(""),[busy,setBusy]=useState(false);
   return <form className="card form-grid" onSubmit={async event=>{
     event.preventDefault();setBusy(true);setMessage("Reading and grouping trades…");
@@ -22,6 +23,7 @@ export function ImportForm({accounts}:{accounts:{id:string;name:string}[]}){
     }finally{setBusy(false)}
   }}>
     <div className="field"><label>Account</label><select name="accountId" required>{accounts.map(account=><option value={account.id} key={account.id}>{account.name}</option>)}</select></div>
+    <div className="field"><label>Strategy</label><select name="playbookId"><option value="">Choose per trade after import</option>{playbooks.map(playbook=><option key={playbook.id} value={playbook.id}>{playbook.name}{playbook.isActive===false?" · archived":""}</option>)}</select><span className="help">Applies to all imported trades. Check rules and add specific text details for each trade in the review.</span></div>
     <div className="field"><label>CSV timezone</label><input name="timezone" defaultValue="America/New_York" required/><span className="help">Use the timezone configured in your export, for example America/New_York or UTC.</span></div>
     <div className="field"><label>Strategy chart symbol <span className="help">(Strategy Tester only)</span></label><input name="strategySymbol" placeholder="e.g. NASDAQ:AAPL or ES1!"/></div>
     <div className="field"><label>Asset class</label><select name="assetClass"><option value="STOCK">Stock / crypto</option><option value="FUTURE">Future</option><option value="FOREX">Forex / CFD</option></select></div>

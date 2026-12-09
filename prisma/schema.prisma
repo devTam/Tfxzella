@@ -198,6 +198,7 @@ model Trade {
   setup                 String?
   mistakes              String[]         @default([])
   checkedRules          String[]         @default([])
+  ruleDetails           Json             @default("{}")
   notes                 String?
   videoUrl              String?
   deletedAt             DateTime?

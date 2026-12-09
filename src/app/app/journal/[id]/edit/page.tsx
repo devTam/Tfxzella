@@ -1,3 +1,4 @@
+import { StrategyFields } from "@/components/strategy-fields";
 import { EconomicNewsField } from "@/components/economic-news-field";
 import Link from "next/link";
 import { TradeVideoField } from "@/components/trade-video-field";
@@ -52,7 +53,7 @@ export default async function EditTrade({ params, searchParams }: { params: Prom
       <Field label="Commissions & fees"><input name="fees" type="number" step="any" min="0" defaultValue={trade.fees.toString()}/></Field>
       <div className="full section"><h2>Post-trade review</h2><p className="help">Judge the process separately from the profit or loss.</p></div>
       <Field label="Daily plan"><select name="planId" defaultValue={trade.planId || ""}><option value="">No daily plan</option>{plans.map((plan) => <option key={plan.id} value={plan.id}>{dateOnlyValue(plan.planDate)} · {plan.account.name} · {plan.marketBias||"Neutral"}</option>)}</select></Field>
-      <Field label="Strategy"><select name="playbookId" defaultValue={trade.playbookId || ""}><option value="">Off-plan / no strategy</option>{playbooks.map((playbook) => <option key={playbook.id} value={playbook.id}>{playbook.name}{playbook.isActive?"":" · archived"}</option>)}</select></Field>
+      <StrategyFields playbooks={playbooks} initialId={trade.playbookId || ""} checkedRules={trade.checkedRules} ruleDetails={trade.ruleDetails}/>
       <div className="field full"><label>Entry conditions</label><textarea name="entryConditions" defaultValue={trade.entryConditions||""}/></div>
       <Field label="Exit conditions · stop"><input name="stopPlan" defaultValue={trade.stopPlan||""}/></Field>
       <Field label="Exit conditions · profit-taking"><input name="targetPlan" defaultValue={trade.targetPlan||""}/></Field>

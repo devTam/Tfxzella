@@ -16,6 +16,8 @@ export function BacktestTradeCard({ trade, currency, journal = false }: { trade:
   const rewardRisk = backtestRiskReward({ entry: trade.averageEntry, stop: trade.stopPrice, target: trade.targetPrice, exit: trade.averageExit, direction: trade.direction });
   const points = tradePoints({ entry: trade.averageEntry, stop: trade.stopPrice, target: trade.targetPrice, exit: trade.averageExit, direction: trade.direction });
   const riskAmount = tradeRiskAmount({ entry: trade.averageEntry, stop: trade.stopPrice, quantity: trade.quantity, multiplier: trade.instrument.pointValue });
+  const ruleDetails = trade.ruleDetails && typeof trade.ruleDetails === "object" && !Array.isArray(trade.ruleDetails) ? trade.ruleDetails : {};
+  const rules = [...new Set([...trade.checkedRules, ...Object.keys(ruleDetails)])];
   return <article className="backtest-trade" aria-label={`${trade.instrument.symbol} ${journal ? "journal" : "backtest"} trade`}>
     <div className="widget-head"><div><span className="stat-label">{trade.direction}</span><h2>{trade.instrument.symbol}</h2></div><div className="actions"><Link className="btn secondary" href={`/app/journal/${trade.id}/edit`}><Pencil size={15}/>Edit trade</Link><form action={deleteTrade}><input type="hidden" name="id" value={trade.id}/><input type="hidden" name="redirectAfterDelete" value="true"/><SubmitButton className="btn danger" pendingLabel="Deleting trade…" successMessage="Trade permanently deleted" confirmMessage={`Permanently delete this ${trade.instrument.symbol} ${journal ? "live" : "backtest"} trade, its executions, review and screenshots? This cannot be undone.`}><Trash2 size={15}/>Delete trade</SubmitButton></form></div></div>
     <dl className="backtest-trade-metrics">
@@ -48,6 +50,7 @@ export function BacktestTradeCard({ trade, currency, journal = false }: { trade:
       <Detail label="Exit price" value={trade.averageExit?.toString() || "Open"}/>
     </dl>
     <p className="help">{rewardRisk ? `Risk to reward uses the entry and stop loss prices with the ${rewardRisk.basis.toLowerCase()} price. A negative exit reward indicates a loss.` : "Add a valid stop loss and a take profit or exit price to calculate risk to reward."}</p>
+    {rules.length ? <section className="section"><h3>Strategy rules & details</h3><dl>{rules.map(rule => <Detail key={rule} label={`${trade.checkedRules.includes(rule) ? "✓ " : ""}${rule}`} value={typeof ruleDetails[rule] === "string" ? String(ruleDetails[rule]) : "Not recorded"}/>)}</dl></section> : null}
     <div className="backtest-trade-notes">
       <Note label="Entry conditions" value={trade.entryConditions}/>
       <section><h3>Exit conditions</h3><dl><Detail label="Stop condition" value={trade.stopPlan || "Not recorded"}/><Detail label="Profit-taking condition" value={trade.targetPlan || "Not recorded"}/></dl></section>
