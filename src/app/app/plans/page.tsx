@@ -1,3 +1,4 @@
+import { EconomicNewsField } from "@/components/economic-news-field";
 import { WorkflowNav } from "@/components/workflow-nav";
 import { workflowDate, workflowHref, type WorkflowQuery } from "@/lib/workflow";
 import { dateOnlyValue } from "@/lib/time";
@@ -21,7 +22,7 @@ export default async function Plans({searchParams}:{searchParams:Promise<Workflo
       <Field label="Strategy"><select name="playbookId"><option value="">No specific strategy</option>{playbooks.map(playbook=><option key={playbook.id} value={playbook.id}>{playbook.name}</option>)}</select></Field><Field label="Market bias"><select name="marketBias"><option>Neutral</option><option>Bullish</option><option>Bearish</option></select></Field>
       <div className="field full"><label htmlFor="drawOnLiquidity">Draw on Liquidity (DOL)</label><input id="drawOnLiquidity" name="drawOnLiquidity" placeholder="e.g. Previous day high at 21,450 or sell-side liquidity below Asia low"/><span className="help">The liquidity pool or price level you expect price to move toward.</span></div>
       <Field label="Risk budget"><input name="riskBudget" type="number" step="any" min="0"/></Field><Field label="Maximum trades"><input name="maxTrades" type="number" min="1" step="1"/></Field><Field label="Watchlist" full><input name="watchlist" placeholder="ES, NQ, AAPL"/></Field>
-      <Field label="Thesis" full><textarea name="thesis" placeholder="What do I expect, what confirms it, and what would invalidate it?"/></Field><Field label="News on the day" full><textarea name="newsOnDay" placeholder="CPI, FOMC, earnings, or other session-wide catalysts"/><span className="help">Automatically added to every trade linked to this plan.</span></Field>
+      <Field label="Thesis" full><textarea name="thesis" placeholder="What do I expect, what confirms it, and what would invalidate it?"/></Field><EconomicNewsField date={date} dateFieldName="planDate" helpText="Automatically added to every trade linked to this plan."/>
       <ScreenshotUpload label="Daily bias · expectation charts"/><p className="help full">Upload your expected chart before trading, then open Compare day to review it alongside your actual trades.</p>
       <Field label="Notes" full><textarea name="notes"/></Field><div className="form-footer full"><SubmitButton className="btn" pendingLabel="Saving plan…" successMessage="Plan saved">Save plan</SubmitButton></div>
     </form>

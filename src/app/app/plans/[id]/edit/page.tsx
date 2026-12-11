@@ -1,3 +1,4 @@
+import { EconomicNewsField } from "@/components/economic-news-field";
 import { WorkflowNav } from "@/components/workflow-nav";
 import { ScreenshotUpload } from "@/components/screenshot-upload";
 import { chartImageUrl } from "@/lib/chart-images";
@@ -17,7 +18,7 @@ export default async function EditPlan({params}:{params:Promise<{id:string}>}){
     <F l="Strategy"><select name="playbookId" defaultValue={x.playbookId||""}><option value="">No specific strategy</option>{playbooks.map(playbook=><option key={playbook.id} value={playbook.id}>{playbook.name}{playbook.isActive?"":" · archived"}</option>)}</select></F><F l="Market bias"><select name="marketBias" defaultValue={x.marketBias||"Neutral"}><option>Neutral</option><option>Bullish</option><option>Bearish</option></select></F>
     <div className="field full"><label htmlFor="drawOnLiquidity">Draw on Liquidity (DOL)</label><input id="drawOnLiquidity" name="drawOnLiquidity" defaultValue={x.drawOnLiquidity||""} placeholder="Liquidity pool or price level you expect price to move toward"/></div>
     <F l="Risk budget"><input name="riskBudget" type="number" min="0" step="any" defaultValue={x.riskBudget?.toString()}/></F><F l="Maximum trades"><input name="maxTrades" type="number" min="1" step="1" defaultValue={x.maxTrades||undefined}/></F><F l="Watchlist" full><input name="watchlist" defaultValue={x.watchlist.join(", ")}/></F>
-    <F l="Thesis" full><textarea name="thesis" defaultValue={x.thesis||""}/></F><F l="News on the day" full><textarea name="newsOnDay" defaultValue={x.newsOnDay||""}/><span className="help">Changes are synchronized to every trade linked to this plan.</span></F>
+    <F l="Thesis" full><textarea name="thesis" defaultValue={x.thesis||""}/></F><EconomicNewsField date={dateOnlyValue(x.planDate)} dateFieldName="planDate" defaultValue={x.newsOnDay} helpText="Changes are synchronized to every trade linked to this plan."/>
     <ScreenshotUpload label="Daily bias · expectation charts" initialImages={x.attachments.map(a=>({key:a.objectKey,mimeType:a.mimeType,size:a.size,preview:chartImageUrl(a.objectKey)}))}/>
     <F l="Notes" full><textarea name="notes" defaultValue={x.notes||""}/></F><div className="form-footer full"><SubmitButton className="btn" pendingLabel="Saving changes…" successMessage="Plan updated">Save changes</SubmitButton></div>
   </form></Page>;
