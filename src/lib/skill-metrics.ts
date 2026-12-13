@@ -1,22 +1,25 @@
 type ProcessTrade={
-  followedPlan:boolean|null;qualityGrade:string|null;checkedRules:string[];initialRisk:unknown;
-  plan:{riskBudget:unknown}|null;playbook:{entryChecklist:unknown}|null;
+  followedPlan:boolean|null;qualityGrade:string|null;checkedRules:string[];
+  playbook:{entryChecklist:unknown}|null;
 };
 
 export function processScore(trade:ProcessTrade){
   let earned=0,possible=0;
   if(trade.followedPlan!==null){possible+=35;if(trade.followedPlan)earned+=35}
   if(trade.qualityGrade){possible+=25;earned+=trade.qualityGrade==="A"?25:trade.qualityGrade==="B"?17:trade.qualityGrade==="C"?8:0}
-  const rules=Array.isArray(trade.playbook?.entryChecklist)?trade.playbook.entryChecklist.filter((rule):rule is string=>typeof rule==="string"):[];
-  if(rules.length){possible+=25;earned+=25*Math.min(1,trade.checkedRules.filter(rule=>rules.includes(rule)).length/rules.length)}
-  const risk=Number(trade.initialRisk),budget=Number(trade.plan?.riskBudget);
-  if(risk>0&&budget>0){possible+=15;if(risk<=budget)earned+=15;else earned+=Math.max(0,15*(2-risk/budget))}
+  const completion=checklistCompletion(trade);
+  if(completion!==null){possible+=25;earned+=25*completion/100}
   return possible?Math.round(earned/possible*100):null;
 }
 
-export function reviewCompleteness(trade:{confidence:number|null;qualityGrade:string|null;followedPlan:boolean|null;emotion:string|null;lesson:string|null;notes:string|null}){
-  const fields=[trade.confidence!==null,Boolean(trade.qualityGrade),trade.followedPlan!==null,Boolean(trade.emotion),Boolean(trade.lesson||trade.notes)];
+export function reviewCompleteness(trade:{qualityGrade:string|null;followedPlan:boolean|null;lesson:string|null;entryConditions:string|null;stopPlan:string|null;targetPlan:string|null}){
+  const fields=[Boolean(trade.qualityGrade),trade.followedPlan!==null,...[trade.entryConditions,trade.stopPlan,trade.targetPlan,trade.lesson].map(value=>Boolean(value?.trim()))];
   return Math.round(fields.filter(Boolean).length/fields.length*100);
+}
+
+export function checklistCompletion(trade:ProcessTrade){
+  const rules=Array.isArray(trade.playbook?.entryChecklist)?[...new Set(trade.playbook.entryChecklist.filter((rule):rule is string=>typeof rule==="string"&&Boolean(rule.trim())))]:[];
+  return rules.length?rules.filter(rule=>trade.checkedRules.includes(rule)).length/rules.length*100:null;
 }
 
 export function excursionMetrics(trade:{direction:"LONG"|"SHORT";averageEntry:unknown;averageExit:unknown;maximumFavorablePrice:unknown;maximumAdversePrice:unknown}){
